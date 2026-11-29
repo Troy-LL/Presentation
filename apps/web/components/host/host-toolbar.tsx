@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import type { HostLayoutMode, HostLayoutVariant } from "../../hooks/use-host-layout";
 import { AttentionNudgeButton } from "./attention-nudge-button";
-import { HostGuideModal } from "./host-guide-modal";
 
 export type Mode = "prompt" | "poll" | "quiz" | "reactions" | "open_text" | "countdown" | "slides";
 

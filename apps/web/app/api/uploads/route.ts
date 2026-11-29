@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
+import { resolveAppOrigin } from "@/lib/resolve-app-origin";
 import { saveUpload } from "@/lib/upload-store";
 
 export async function POST(request: Request) {
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     saveUpload(id, buffer, file.type, file.name);
 
     // Return the URL that can be used to fetch this file via our local API
-    const origin = request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const origin = resolveAppOrigin(request.headers);
     const fileUrl = `${origin.replace(/\/$/, "")}/api/uploads/${id}`;
 
     return NextResponse.json({ id, url: fileUrl });

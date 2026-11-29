@@ -11,6 +11,8 @@ import type {
   VoiceSessionState
 } from "@interactive-presentation/types";
 
+import { resolvePartySocketEndpoint } from "@/lib/resolve-partykit-host";
+
 type UseSessionConnectionOptions = {
   sessionCode: string;
   role: "host" | "audience";
@@ -20,8 +22,22 @@ type UseSessionConnectionOptions = {
   initialSnapshot: SessionSnapshot | null;
 };
 
-function getPartyHost() {
-  return process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? "127.0.0.1:1999";
+function getPartySocketOptions() {
+  if (typeof window === "undefined") {
+    const configured = process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? "127.0.0.1:1999";
+    return { host: configured.replace(/^https?:\/\//, "") };
+  }
+
+  const endpoint = resolvePartySocketEndpoint({
+    hostname: window.location.hostname,
+    host: window.location.host,
+    protocol: window.location.protocol === "https:" ? "https:" : "http:"
+  });
+
+  return {
+    host: endpoint.host,
+    ...(endpoint.protocol ? { protocol: endpoint.protocol } : {})
+  };
 }
 
 export function useSessionConnection({
@@ -68,7 +84,7 @@ export function useSessionConnection({
     }
 
     const socket = new PartySocket({
-      host: getPartyHost(),
+      ...getPartySocketOptions(),
       room: sessionCode,
       party: "session"
     });
