@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   isLoopbackHostname,
+  needsSameOriginPartyProxy,
   parsePartyKitHost,
-  resolvePartyKitHost
+  resolveDirectPartyKitHost,
+  resolvePartySocketEndpoint
 } from "./resolve-partykit-host";
 
 describe("parsePartyKitHost", () => {
@@ -22,9 +24,8 @@ describe("isLoopbackHostname", () => {
   });
 });
 
-describe("resolvePartyKitHost", () => {
+describe("resolvePartySocketEndpoint", () => {
   const previousHost = process.env.NEXT_PUBLIC_PARTYKIT_HOST;
-  const previousMode = process.env.NEXT_PUBLIC_MODE;
 
   afterEach(() => {
     if (previousHost === undefined) {
@@ -32,32 +33,83 @@ describe("resolvePartyKitHost", () => {
     } else {
       process.env.NEXT_PUBLIC_PARTYKIT_HOST = previousHost;
     }
-    if (previousMode === undefined) {
-      delete process.env.NEXT_PUBLIC_MODE;
-    } else {
-      process.env.NEXT_PUBLIC_MODE = previousMode;
-    }
   });
 
   it("keeps cloud PartyKit hosts unchanged", () => {
     process.env.NEXT_PUBLIC_PARTYKIT_HOST = "interactive-presentation.troyll.partykit.dev";
-    expect(resolvePartyKitHost("hostingwiththelocals.vercel.app")).toBe(
-      "interactive-presentation.troyll.partykit.dev"
-    );
+    expect(
+      resolvePartySocketEndpoint({
+        hostname: "hostingwiththelocals.vercel.app",
+        host: "hostingwiththelocals.vercel.app",
+        protocol: "https:"
+      })
+    ).toEqual({
+      host: "interactive-presentation.troyll.partykit.dev",
+      viaProxy: false
+    });
   });
 
-  it("replaces loopback config with the page hostname", () => {
-    process.env.NEXT_PUBLIC_PARTYKIT_HOST = "127.0.0.1:1999";
-    expect(resolvePartyKitHost("192.168.0.42")).toBe("192.168.0.42:1999");
-  });
-
-  it("replaces loopback config with a tunnel hostname", () => {
-    process.env.NEXT_PUBLIC_PARTYKIT_HOST = "127.0.0.1:1999";
-    expect(resolvePartyKitHost("abc.trycloudflare.com")).toBe("abc.trycloudflare.com:1999");
-  });
-
-  it("aligns LAN config with the browser hostname when they differ", () => {
+  it("uses direct LAN host:port when the page hostname matches", () => {
     process.env.NEXT_PUBLIC_PARTYKIT_HOST = "192.168.0.40:1999";
-    expect(resolvePartyKitHost("abc.trycloudflare.com")).toBe("abc.trycloudflare.com:1999");
+    expect(
+      resolvePartySocketEndpoint({
+        hostname: "192.168.0.40",
+        host: "192.168.0.40:3000",
+        protocol: "http:"
+      })
+    ).toEqual({
+      host: "192.168.0.40:1999",
+      viaProxy: false
+    });
+  });
+
+  it("aligns loopback PartyKit with the page hostname on LAN http", () => {
+    process.env.NEXT_PUBLIC_PARTYKIT_HOST = "127.0.0.1:1999";
+    expect(
+      resolvePartySocketEndpoint({
+        hostname: "192.168.0.42",
+        host: "192.168.0.42:3000",
+        protocol: "http:"
+      })
+    ).toEqual({
+      host: "192.168.0.42:1999",
+      viaProxy: false
+    });
+  });
+
+  it("routes tunnel https traffic through the page origin instead of :1999", () => {
+    process.env.NEXT_PUBLIC_PARTYKIT_HOST = "127.0.0.1:1999";
+    expect(
+      resolvePartySocketEndpoint({
+        hostname: "abc.trycloudflare.com",
+        host: "abc.trycloudflare.com",
+        protocol: "https:"
+      })
+    ).toEqual({
+      host: "abc.trycloudflare.com",
+      protocol: "wss",
+      viaProxy: true
+    });
+  });
+});
+
+describe("needsSameOriginPartyProxy", () => {
+  it("does not proxy PartyKit cloud hosts", () => {
+    expect(
+      needsSameOriginPartyProxy(
+        {
+          hostname: "hostingwiththelocals.vercel.app",
+          host: "hostingwiththelocals.vercel.app",
+          protocol: "https:"
+        },
+        "interactive-presentation.troyll.partykit.dev"
+      )
+    ).toBe(false);
+  });
+});
+
+describe("resolveDirectPartyKitHost", () => {
+  it("uses the page hostname when PartyKit is configured on loopback", () => {
+    expect(resolveDirectPartyKitHost("192.168.0.42", "127.0.0.1", "1999")).toBe("192.168.0.42:1999");
   });
 });

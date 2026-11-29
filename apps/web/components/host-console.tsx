@@ -67,40 +67,6 @@ function getTopEmoji(counts: Record<string, number>) {
   }, null);
 }
 
-function getRoomStateLabel(snapshot: SessionSnapshot | null) {
-  if (!snapshot) return "Lobby idle";
-  if (snapshot.status === "closed") return "Closed";
-  if (snapshot.status !== "active") return "Lobby idle";
-
-  const interaction = snapshot.currentInteraction;
-  if (!interaction) return "Prompt live";
-
-  switch (interaction.type) {
-    case "poll":
-      return "Poll live";
-    case "quiz":
-      return "Quiz live";
-    case "reactions":
-      return "Reactions live";
-    case "open_text":
-      return "Open text live";
-    case "countdown":
-      return "Countdown live";
-    case "slides":
-      return "Slides live";
-    default:
-      return "Prompt live";
-  }
-}
-
-function parseReactionEmojis(input: string) {
-  return input
-    .split(/\s+/)
-    .map((emoji) => emoji.trim())
-    .filter(Boolean)
-    .slice(0, 8);
-}
-
 function parseVoicePhrases(trigger: string | undefined) {
   if (!trigger) return [];
   return Array.from(
@@ -282,11 +248,6 @@ export function HostConsole({
   const [slideJumpIndex, setSlideJumpIndex] = useState(1);
   const [slideThumbnails, setSlideThumbnails] = useState<string[]>([]);
   const [slideThumbLoading, setSlideThumbLoading] = useState(false);
-  const [triggerSlideIndex, setTriggerSlideIndex] = useState(1);
-  const [triggerType, setTriggerType] = useState<"prompt" | "poll">("prompt");
-  const [triggerPromptText, setTriggerPromptText] = useState("");
-  const [triggerPollQuestion, setTriggerPollQuestion] = useState("");
-  const [triggerPollOptionsText, setTriggerPollOptionsText] = useState("Yes\nNo");
   const [slideTriggers, setSlideTriggers] = useState<Record<number, SlideTrigger>>({});
   const [autoLaunchTriggers, setAutoLaunchTriggers] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -302,11 +263,6 @@ export function HostConsole({
     setSlideJumpIndex(1);
     setSlideThumbnails([]);
     setSlideThumbLoading(false);
-    setTriggerSlideIndex(1);
-    setTriggerType("prompt");
-    setTriggerPromptText("");
-    setTriggerPollQuestion("");
-    setTriggerPollOptionsText("Yes\nNo");
     setSlideTriggers({});
     setAutoLaunchTriggers(false);
     lastTriggeredSlideRef.current = null;

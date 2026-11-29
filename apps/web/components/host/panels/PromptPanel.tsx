@@ -31,7 +31,6 @@ interface Props {
   editingPresetId: string | null;
   editingVoiceTrigger: string;
   editingTriggerConfidence: number;
-  voiceConfidence: number;
   onDraftChange: (value: string) => void;
   onLaunch: () => void;
   onClear: () => void;
@@ -54,7 +53,6 @@ export function PromptPanel({
   editingPresetId,
   editingVoiceTrigger,
   editingTriggerConfidence,
-  voiceConfidence,
   onDraftChange,
   onLaunch,
   onClear,
