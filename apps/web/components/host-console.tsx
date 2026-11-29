@@ -24,6 +24,7 @@ import { HostGuideModal } from "@/components/host/host-guide-modal";
 import { SessionEndModal } from "@/components/host/SessionEndModal";
 import { MultiDeviceBadge } from "@/components/host/multi-device-badge";
 import { downloadSessionMetricsReport, type ReportFormat } from "@/lib/exportReport";
+import { buildJoinUrl } from "@/lib/resolve-app-origin";
 import { useSessionConnection } from "@/lib/use-session-connection";
 import { useVoiceCommands } from "@/lib/use-voice-commands";
 import { useHostLayout } from "@/hooks/use-host-layout";
@@ -433,10 +434,21 @@ export function HostConsole({
     return () => { active = false; };
   }, [sessionCode]);
 
+  const [publicOrigin, setPublicOrigin] = useState(appOrigin ?? "");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setPublicOrigin(window.location.origin);
+    }
+  }, []);
+
   const joinUrl = useMemo(() => {
-    const origin = appOrigin?.replace(/\/$/, "");
-    return origin ? `${origin}/join?code=${sessionCode}` : `/join?code=${sessionCode}`;
-  }, [appOrigin, sessionCode]);
+    const origin = publicOrigin || appOrigin;
+    if (!origin) {
+      return `/join?code=${sessionCode}`;
+    }
+    return buildJoinUrl(origin, sessionCode);
+  }, [appOrigin, publicOrigin, sessionCode]);
 
   const {
     snapshot,
@@ -1196,14 +1208,14 @@ export function HostConsole({
         <p className="text-sm uppercase tracking-[0.22em] soft-text text-center">Join link</p>
         <div className="mt-5 flex flex-col items-center gap-5">
           <div className="rounded-2xl bg-white p-3 shadow-sm border border-black/5">
-            <QRCodeSVG bgColor="#ffffff" fgColor="#111827" size={140} value={joinUrl || `https://example.com/join?code=${sessionCode}`} />
+            <QRCodeSVG bgColor="#ffffff" fgColor="#111827" size={140} value={joinUrl} />
           </div>
           <p className="break-all text-xs font-mono text-slate-500 text-center px-4">
-            {joinUrl || `/join?code=${sessionCode}`}
+            {joinUrl}
           </p>
           <button
             onClick={() => {
-              void navigator.clipboard.writeText(joinUrl || `${window.location.origin}/join?code=${sessionCode}`);
+              void navigator.clipboard.writeText(joinUrl);
             }}
             className="accent-button mt-2 inline-flex h-10 w-full items-center justify-center rounded-xl px-4 text-sm font-bold shadow-lg shadow-[var(--accent)]/15 active:scale-95"
             type="button"

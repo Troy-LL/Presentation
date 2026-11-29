@@ -11,6 +11,8 @@ import type {
   VoiceSessionState
 } from "@interactive-presentation/types";
 
+import { resolvePartyKitHost } from "@/lib/resolve-partykit-host";
+
 type UseSessionConnectionOptions = {
   sessionCode: string;
   role: "host" | "audience";
@@ -21,7 +23,10 @@ type UseSessionConnectionOptions = {
 };
 
 function getPartyHost() {
-  return process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? "127.0.0.1:1999";
+  if (typeof window !== "undefined") {
+    return resolvePartyKitHost(window.location.hostname);
+  }
+  return resolvePartyKitHost(null);
 }
 
 export function useSessionConnection({

@@ -3,17 +3,12 @@ import { NextResponse } from "next/server";
 import type { SessionResponse } from "@interactive-presentation/types";
 
 import { initializeSessionRoom } from "@/lib/party-admin";
+import { buildJoinUrl, resolveAppOrigin } from "@/lib/resolve-app-origin";
 import { generateHostToken } from "@/lib/security";
 import { generateSessionCode } from "@/lib/session-code";
 
-// Force reload
 export async function POST(request: Request) {
-  const origin =
-    request.headers.get("origin") ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "https://hostingwiththelocals.vercel.app");
+  const origin = resolveAppOrigin(request.headers);
 
   try {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -23,7 +18,7 @@ export async function POST(request: Request) {
       try {
         await initializeSessionRoom(sessionCode, hostToken);
 
-        const joinUrl = `${origin.replace(/\/$/, "")}/join?code=${sessionCode}`;
+        const joinUrl = buildJoinUrl(origin, sessionCode);
         const payload: SessionResponse = {
           sessionCode,
           hostToken,

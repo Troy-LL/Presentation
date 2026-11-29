@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { headers } from "next/headers";
 import { HostConsole } from "@/components/host-console";
+import { resolveAppOrigin } from "@/lib/resolve-app-origin";
 
 export async function generateMetadata({
   params
@@ -23,12 +24,7 @@ export default async function HostPage({
 }) {
   const [{ sessionCode }, { token }] = await Promise.all([params, searchParams]);
   const requestHeaders = await headers();
-  const appOrigin =
-    requestHeaders.get("origin") ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "https://hostingwiththelocals.vercel.app");
+  const appOrigin = resolveAppOrigin(requestHeaders);
 
   return (
     <HostConsole
